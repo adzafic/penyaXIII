@@ -7,6 +7,7 @@ import type { PlayerAttendanceItem } from './AttendanceManager';
 export interface PostMatchActaProps {
   matchId: number;
   matchTitle?: string;
+  matchStatus?: string;
   yellowPlayers?: PlayerAttendanceItem[];
   bluePlayers?: PlayerAttendanceItem[];
   allConfirmedPlayers?: PlayerAttendanceItem[];
@@ -16,18 +17,21 @@ export interface PostMatchActaProps {
     goalsYellow: number;
     goalsBlue: number;
     scorers: { playerId: number; team: 'yellow' | 'blue'; goals: number }[];
-  }) => void;
+  }) => Promise<void> | void;
+  onCreateNextMatch?: () => Promise<void> | void;
 }
 
 export const PostMatchActa: React.FC<PostMatchActaProps> = ({
   matchId,
   matchTitle = 'Acta del Partido',
+  matchStatus = 'scheduled',
   yellowPlayers = [],
   bluePlayers = [],
   allConfirmedPlayers = [],
   initialGoalsYellow = 0,
   initialGoalsBlue = 0,
   onSaveActa,
+  onCreateNextMatch,
 }) => {
   // Inicializar los dos equipos
   const [yellowTeam, setYellowTeam] = useState<PlayerAttendanceItem[]>(() => {
@@ -52,11 +56,16 @@ export const PostMatchActa: React.FC<PostMatchActaProps> = ({
   const [yellowGoalsByPlayer, setYellowGoalsByPlayer] = useState<{ [playerId: number]: number }>({});
   const [blueGoalsByPlayer, setBlueGoalsByPlayer] = useState<{ [playerId: number]: number }>({});
 
-  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(matchStatus === 'finished');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [creatingNext, setCreatingNext] = useState(false);
+  const [nextError, setNextError] = useState<string | null>(null);
 
   // Calcular goles totales por equipo a partir de los goles individuales
   const totalYellowGoals = Object.values(yellowGoalsByPlayer).reduce((sum, g) => sum + g, 0);
   const totalBlueGoals = Object.values(blueGoalsByPlayer).reduce((sum, g) => sum + g, 0);
+  const isFinished = matchStatus === 'finished' || saved;
 
   // Funciones para sumar/restar goles
   const addYellowGoal = (playerId: number) => {
@@ -125,7 +134,7 @@ export const PostMatchActa: React.FC<PostMatchActaProps> = ({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const scorers: { playerId: number; team: 'yellow' | 'blue'; goals: number }[] = [];
 
     Object.entries(yellowGoalsByPlayer).forEach(([id, goals]) => {
@@ -136,16 +145,34 @@ export const PostMatchActa: React.FC<PostMatchActaProps> = ({
       if (goals > 0) scorers.push({ playerId: Number(id), team: 'blue', goals });
     });
 
-    if (onSaveActa) {
-      onSaveActa({
-        goalsYellow: totalYellowGoals,
-        goalsBlue: totalBlueGoals,
-        scorers,
-      });
+    setSaveError(null);
+    setSaving(true);
+    try {
+      if (onSaveActa) {
+        await onSaveActa({
+          goalsYellow: totalYellowGoals,
+          goalsBlue: totalBlueGoals,
+          scorers,
+        });
+      }
+      setSaved(true);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Error guardando el acta');
+    } finally {
+      setSaving(false);
     }
+  };
 
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+  const handleCreateNext = async () => {
+    if (!onCreateNextMatch) return;
+    setNextError(null);
+    setCreatingNext(true);
+    try {
+      await onCreateNextMatch();
+    } catch (err) {
+      setNextError(err instanceof Error ? err.message : 'Error creando el próximo partido');
+      setCreatingNext(false);
+    }
   };
 
   return (
@@ -373,18 +400,53 @@ export const PostMatchActa: React.FC<PostMatchActaProps> = ({
       </div>
 
       {/* Botón de Guardar Acta */}
-      <div className="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-slate-800 gap-4">
-        <span className="text-xs text-slate-400 text-center sm:text-left">
-          Al pulsar guardar, los goles sumarán automáticamente al ranking de <strong>Pichichis</strong> y al <strong>Histórico de Victorias</strong>.
-        </span>
-        <Button
-          type="button"
-          variant="emerald"
-          onClick={handleSave}
-          className="font-bold shadow-xl shadow-emerald-500/20 px-6 py-3 shrink-0"
-        >
-          {saved ? '✓ ¡Acta y Goles Guardados!' : '💾 Guardar Acta del Partido'}
-        </Button>
+      <div className="pt-4 border-t border-slate-800 space-y-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <span className="text-xs text-slate-400 text-center sm:text-left">
+            {isFinished
+              ? 'El acta está cerrada. Los goles cuentan para Pichichis e Histórico.'
+              : 'Al pulsar guardar, se cerrará el acta y los goles sumarán a Pichichis e Histórico.'}
+          </span>
+          <Button
+            type="button"
+            variant="emerald"
+            onClick={handleSave}
+            disabled={saving || isFinished}
+            className="font-bold shadow-xl shadow-emerald-500/20 px-6 py-3 shrink-0 disabled:opacity-60"
+          >
+            {saving ? 'Guardando...' : isFinished ? '✓ Acta cerrada' : '💾 Guardar y cerrar acta'}
+          </Button>
+        </div>
+
+        {saveError && (
+          <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+            {saveError}
+          </div>
+        )}
+
+        {isFinished && onCreateNextMatch && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
+            <div>
+              <p className="text-sm font-bold text-white">¿Listo para la semana que viene?</p>
+              <p className="text-xs text-slate-400">Crea el partido del próximo viernes a las 20:30h con la misma configuración.</p>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleCreateNext}
+              disabled={creatingNext}
+              className="font-bold px-5 py-2.5 shrink-0 disabled:opacity-60"
+            >
+              {creatingNext ? 'Creando...' : '📅 Crear próximo partido'}
+            </Button>
+          </div>
+        )}
+
+        {nextError && (
+          <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+            {nextError}
+          </div>
+        )}
       </div>
     </div>
   );
