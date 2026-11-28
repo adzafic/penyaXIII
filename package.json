@@ -17,6 +17,7 @@
     "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
+    "@astrojs/node": "^11.1.14",
     "@astrojs/react": "^7.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",

@@ -1,45 +1,30 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { PlayerStatList } from '../../components/molecules/PlayerStatList';
 import { Avatar } from '../../components/atoms/Avatar';
+import { PlayerProfileRatings } from '../../components/organisms/PlayerProfileRatings';
 import { db } from '../../db';
 import { players, playerRatings, matchGoals } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 
-export async function getStaticPaths() {
-  try {
-    const allPlayers = await db.select().from(players);
-    return allPlayers.map((p) => ({
-      params: { id: p.id.toString() },
-      props: { player: p },
-    }));
-  } catch {
-    return [
-      {
-        params: { id: '1' },
-        props: {
-          player: {
-            id: 1,
-            name: 'David García',
-            nickname: 'El Muro',
-            dorsal: 1,
-            position: 'Portero',
-            shooting: 3,
-            passing: 7,
-            stamina: 8,
-            vision: 7,
-            positioning: 9,
-            dribbling: 4,
-          },
-        },
-      },
-    ];
-  }
+const id = Number(Astro.params.id);
+if (!Number.isInteger(id)) {
+  return Astro.redirect('/plantilla');
 }
 
-const { player } = Astro.props;
+let player;
+try {
+  const [found] = await db.select().from(players).where(eq(players.id, id)).limit(1);
+  player = found;
+} catch (e) {
+  console.warn('Error fetching player:', e);
+}
 
-let surveyStats: any = {};
+if (!player) {
+  return Astro.redirect('/plantilla');
+}
+
+let surveyStats: Record<string, number> | undefined;
+let surveyCount = 0;
 let goalsCount = 0;
 
 try {
@@ -48,6 +33,7 @@ try {
     .from(playerRatings)
     .where(eq(playerRatings.playerId, player.id));
 
+  surveyCount = ratings.length;
   if (ratings.length > 0) {
     const avg = (key: 'shooting' | 'passing' | 'stamina' | 'vision' | 'positioning' | 'dribbling') =>
       ratings.reduce((sum, r) => sum + r[key], 0) / ratings.length;
@@ -81,6 +67,15 @@ const overall = (
     player.dribbling) /
   6
 ).toFixed(1);
+
+const playerStats = {
+  shooting: player.shooting,
+  passing: player.passing,
+  stamina: player.stamina,
+  vision: player.vision,
+  positioning: player.positioning,
+  dribbling: player.dribbling,
+};
 ---
 
 <Layout title={`${player.name} | Perfil del Jugador`}>
@@ -132,17 +127,12 @@ const overall = (
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2">
-      <PlayerStatList
+      <PlayerProfileRatings
         client:load
-        stats={{
-          shooting: player.shooting,
-          passing: player.passing,
-          stamina: player.stamina,
-          vision: player.vision,
-          positioning: player.positioning,
-          dribbling: player.dribbling,
-        }}
-        surveyStats={surveyStats}
+        playerId={player.id}
+        stats={playerStats}
+        initialSurveyStats={surveyStats}
+        initialSurveyCount={surveyCount}
       />
     </div>
 
@@ -162,8 +152,9 @@ const overall = (
         <li><strong>Posicionamiento:</strong> Rigor defensivo y ocupación de espacios.</li>
         <li><strong>Regateador:</strong> Desborde en el 1 contra 1.</li>
       </ul>
-      <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-slate-400">
-        💡 La etiqueta <strong>👥 Media peña</strong> muestra la valoración anónima de los compañeros cuando está disponible.
+      <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-slate-400 space-y-1.5">
+        <p>💡 <strong>BASE</strong> es la ficha del jugador. <strong>PEÑA</strong> es la media anónima de los compañeros.</p>
+        <p>La marca blanca en cada barra indica dónde está la media de la peña. Vota abajo para sumarte.</p>
       </div>
     </div>
   </div>
