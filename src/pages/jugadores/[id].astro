@@ -1,0 +1,170 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { PlayerStatList } from '../../components/molecules/PlayerStatList';
+import { Avatar } from '../../components/atoms/Avatar';
+import { db } from '../../db';
+import { players, playerRatings, matchGoals } from '../../db/schema';
+import { eq } from 'drizzle-orm';
+
+export async function getStaticPaths() {
+  try {
+    const allPlayers = await db.select().from(players);
+    return allPlayers.map((p) => ({
+      params: { id: p.id.toString() },
+      props: { player: p },
+    }));
+  } catch {
+    return [
+      {
+        params: { id: '1' },
+        props: {
+          player: {
+            id: 1,
+            name: 'David García',
+            nickname: 'El Muro',
+            dorsal: 1,
+            position: 'Portero',
+            shooting: 3,
+            passing: 7,
+            stamina: 8,
+            vision: 7,
+            positioning: 9,
+            dribbling: 4,
+          },
+        },
+      },
+    ];
+  }
+}
+
+const { player } = Astro.props;
+
+let surveyStats: any = {};
+let goalsCount = 0;
+
+try {
+  const ratings = await db
+    .select()
+    .from(playerRatings)
+    .where(eq(playerRatings.playerId, player.id));
+
+  if (ratings.length > 0) {
+    const avg = (key: 'shooting' | 'passing' | 'stamina' | 'vision' | 'positioning' | 'dribbling') =>
+      ratings.reduce((sum, r) => sum + r[key], 0) / ratings.length;
+
+    surveyStats = {
+      shooting: avg('shooting'),
+      passing: avg('passing'),
+      stamina: avg('stamina'),
+      vision: avg('vision'),
+      positioning: avg('positioning'),
+      dribbling: avg('dribbling'),
+    };
+  }
+
+  const goals = await db
+    .select()
+    .from(matchGoals)
+    .where(eq(matchGoals.playerId, player.id));
+
+  goalsCount = goals.reduce((sum, g) => sum + g.goals, 0);
+} catch (e) {
+  console.warn('Error fetching ratings or goals:', e);
+}
+
+const overall = (
+  (player.shooting +
+    player.passing +
+    player.stamina +
+    player.vision +
+    player.positioning +
+    player.dribbling) /
+  6
+).toFixed(1);
+---
+
+<Layout title={`${player.name} | Perfil del Jugador`}>
+  <div class="mb-6">
+    <a href="/" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 mb-3 transition">
+      <span>←</span> Volver a la Portada
+    </a>
+
+    <!-- Tarjeta de Presentación del Jugador -->
+    <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6 shadow-2xl relative overflow-hidden">
+      <Avatar
+        client:load
+        name={player.name}
+        dorsal={player.dorsal}
+        photoUrl={player.photoUrl}
+        size="xl"
+        showDorsalBadge={true}
+      />
+
+      <div class="flex-1 text-center sm:text-left">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+            {player.position}
+          </span>
+          {player.nickname && (
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              "{player.nickname}"
+            </span>
+          )}
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black text-white">{player.name}</h1>
+        <p class="text-slate-400 text-sm mt-1">
+          Jugador de Peña XIII Fútbol • Partidos los viernes 20:30h
+        </p>
+      </div>
+
+      <div class="flex gap-3">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 text-center min-w-[90px]">
+          <div class="text-3xl font-black text-emerald-400">{overall}</div>
+          <div class="text-[10px] text-slate-400 uppercase font-bold mt-1">Media FIFA</div>
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 text-center min-w-[90px]">
+          <div class="text-3xl font-black text-amber-400">{goalsCount} ⚽</div>
+          <div class="text-[10px] text-slate-400 uppercase font-bold mt-1">Goles Totales</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2">
+      <PlayerStatList
+        client:load
+        stats={{
+          shooting: player.shooting,
+          passing: player.passing,
+          stamina: player.stamina,
+          vision: player.vision,
+          positioning: player.positioning,
+          dribbling: player.dribbling,
+        }}
+        surveyStats={surveyStats}
+      />
+    </div>
+
+    <!-- Explicación de las Estadísticas -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <h3 class="text-lg font-bold text-white flex items-center gap-2">
+        <span>ℹ️</span> Sistema de Estadísticas
+      </h3>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Cada jugador tiene 6 atributos valorados de <strong>1 a 10</strong>:
+      </p>
+      <ul class="text-xs text-slate-300 space-y-2 list-disc list-inside">
+        <li><strong>Chute:</strong> Definición y potencia de disparo.</li>
+        <li><strong>Pase:</strong> Precisión en corto y en largo.</li>
+        <li><strong>Resistencia:</strong> Capacidad aeróbica en los 60 min.</li>
+        <li><strong>Visión de juego:</strong> Anticipación y lectura táctica.</li>
+        <li><strong>Posicionamiento:</strong> Rigor defensivo y ocupación de espacios.</li>
+        <li><strong>Regateador:</strong> Desborde en el 1 contra 1.</li>
+      </ul>
+      <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-slate-400">
+        💡 La etiqueta <strong>👥 Media peña</strong> muestra la valoración anónima de los compañeros cuando está disponible.
+      </div>
+    </div>
+  </div>
+</Layout>

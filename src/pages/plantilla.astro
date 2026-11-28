@@ -1,0 +1,132 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { Avatar } from '../components/atoms/Avatar';
+import { PlayerStatList } from '../components/molecules/PlayerStatList';
+import { db } from '../db';
+import { players, matchGoals } from '../db/schema';
+import { asc, eq } from 'drizzle-orm';
+
+let playersList: any[] = [];
+let goalsMap = new Map<number, number>();
+
+try {
+  playersList = await db
+    .select()
+    .from(players)
+    .where(eq(players.isActive, true))
+    .orderBy(asc(players.dorsal));
+
+  const allGoals = await db.select().from(matchGoals);
+  allGoals.forEach((g) => {
+    goalsMap.set(g.playerId, (goalsMap.get(g.playerId) || 0) + g.goals);
+  });
+} catch (e) {
+  console.warn('Error cargando plantilla:', e);
+}
+
+const positions = ['Todos', 'Portero', 'Cierre', 'Ala', 'Pívot'];
+---
+
+<Layout title="Plantilla Oficial | Penya XIII Fútbol Sala">
+  <div class="mb-8">
+    <a href="/" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 mb-2 transition">
+      <span>←</span> Volver a la Portada
+    </a>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">
+          Plantilla Fútbol Sala
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">
+          {playersList.length} jugadores inscritos • Fútbol Sala 5 vs 5 (1 Portero + 4 de campo)
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs bg-emerald-500/10 text-emerald-400 font-bold px-3 py-1.5 rounded-full border border-emerald-500/20">
+          Temporada 2026/27
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cuadrícula de Jugadores -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
+    {playersList.map((player) => {
+      const overall = (
+        (player.shooting +
+          player.passing +
+          player.stamina +
+          player.vision +
+          player.positioning +
+          player.dribbling) /
+        6
+      ).toFixed(1);
+
+      const goals = goalsMap.get(player.id) || 0;
+
+      return (
+        <a
+          href={`/jugadores/${player.id}`}
+          class="bg-slate-900 border border-slate-800 rounded-3xl p-5 hover:border-emerald-500/50 hover:bg-slate-900/90 transition group shadow-xl flex flex-col justify-between"
+        >
+          <div>
+            {/* Avatar + nombre + posición + media */}
+            <div class="flex items-center gap-3 mb-4">
+              <Avatar
+                client:load
+                name={player.name}
+                dorsal={player.dorsal}
+                photoUrl={player.photoUrl}
+                size="md"
+                showDorsalBadge={true}
+              />
+              <div class="flex-1 min-w-0">
+                <h3 class="text-base font-black text-white group-hover:text-emerald-400 transition leading-tight truncate">
+                  {player.name}
+                </h3>
+                {player.nickname && (
+                  <span class="text-xs text-amber-400/90 font-medium italic">
+                    "{player.nickname}"
+                  </span>
+                )}
+                <div class="mt-1">
+                  <span class="text-[11px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full border border-slate-700">
+                    {player.position}
+                  </span>
+                </div>
+              </div>
+              {/* Media FIFA destacada arriba a la derecha */}
+              <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2 text-center shrink-0">
+                <span class="text-2xl font-black text-emerald-400 leading-none font-mono">{overall}</span>
+                <span class="text-[9px] uppercase block font-bold text-emerald-500/70 tracking-wider mt-0.5">FIFA</span>
+              </div>
+            </div>
+
+            {/* Barras de atributos estilo ficha */}
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 mb-1">
+              <PlayerStatList
+                client:load
+                stats={{
+                  shooting: player.shooting,
+                  passing: player.passing,
+                  stamina: player.stamina,
+                  vision: player.vision,
+                  positioning: player.positioning,
+                  dribbling: player.dribbling,
+                }}
+                compact={true}
+              />
+            </div>
+          </div>
+
+          <div class="pt-3 mt-3 border-t border-slate-800/80 flex items-center justify-end">
+            <div class="text-xs font-bold text-amber-400 flex items-center gap-1">
+              <span>⚽</span> {goals} {goals === 1 ? 'gol' : 'goles'}
+            </div>
+          </div>
+        </a>
+      );
+    })}
+  </div>
+</Layout>
