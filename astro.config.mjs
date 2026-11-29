@@ -11,5 +11,13 @@ export default defineConfig({
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
+    // Pre-empaquetar dnd-kit al arrancar: si Vite lo descubre en caliente
+    // recarga y puede acabar con dos copias de React ("Invalid hook call").
+    optimizeDeps: {
+      include: ['@dnd-kit/core'],
+    },
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+    },
   },
 });
