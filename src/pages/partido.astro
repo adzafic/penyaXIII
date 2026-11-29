@@ -46,7 +46,7 @@ try {
     dorsal: p.dorsal,
     position: p.position,
     photoUrl: p.photoUrl,
-    status: (attendanceMap.get(p.id) || 'confirmed') as 'confirmed' | 'doubtful' | 'declined',
+    status: (attendanceMap.get(p.id) || 'doubtful') as 'confirmed' | 'doubtful' | 'declined',
     shooting: p.shooting,
     passing: p.passing,
     stamina: p.stamina,

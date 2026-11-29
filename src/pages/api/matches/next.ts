@@ -56,7 +56,7 @@ export const POST: APIRoute = async () => {
         activePlayers.map((p) => ({
           matchId: created.id,
           playerId: p.id,
-          status: 'confirmed',
+          status: 'doubtful',
         })),
       );
     }
