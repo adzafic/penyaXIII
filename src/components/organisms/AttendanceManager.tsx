@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -57,6 +57,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   const doubtful = playersList.filter((p) => p.status === 'doubtful');
   const declined = playersList.filter((p) => p.status === 'declined');
   const draggingPlayer = playersList.find((p) => p.id === draggingId) ?? null;
+  // Id estable entre servidor y cliente para los aria-* de dnd-kit (evita error de hidratación)
+  const dndId = useId();
 
   // Ratón: arrastra al mover 5px (los botones siguen funcionando con clic).
   // Táctil: mantener pulsado 200ms para no bloquear el scroll de las listas.
@@ -198,7 +200,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
       )}
 
       {/* Listas por estado (se puede arrastrar entre cajas) */}
-      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingId(null)}>
+      <DndContext id={dndId} sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingId(null)}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {COLUMNS.map((column) => {
             const columnPlayers = playersList.filter((p) => p.status === column.status);
@@ -296,7 +298,7 @@ const DraggablePlayer: React.FC<{
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      className={`touch-manipulation cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-30' : ''}`}
+      className={`touch-manipulation select-none [-webkit-touch-callout:none] cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-30' : ''}`}
     >
       <PlayerCard player={player} column={column} onAction={onAction} />
     </div>
