@@ -1,0 +1,44 @@
+---
+import {
+  PLAYER_ATTRIBUTES,
+  type PlayerAttributeKey,
+  type PlayerAttributeValues,
+} from '../../utils/playerAttributes';
+
+interface Props {
+  stats: PlayerAttributeValues;
+}
+
+const { stats } = Astro.props;
+
+const SHORT_LABELS: Record<PlayerAttributeKey, string> = {
+  shooting: 'Chute',
+  passing: 'Pase',
+  stamina: 'Resist.',
+  vision: 'Visión',
+  positioning: 'Posic.',
+  dribbling: 'Regate',
+};
+
+const valueColor = (value: number) =>
+  value >= 8
+    ? 'text-emerald-400'
+    : value >= 6
+      ? 'text-teal-400'
+      : value >= 5
+        ? 'text-amber-400'
+        : 'text-rose-400';
+---
+
+<div class="grid grid-cols-3 gap-1.5">
+  {PLAYER_ATTRIBUTES.map(({ key }) => (
+    <div class="flex items-center justify-between gap-1 rounded-lg border border-slate-800/80 bg-slate-950/60 px-2 py-1.5">
+      <span class="truncate text-[10px] font-medium uppercase tracking-wide text-slate-400">
+        {SHORT_LABELS[key]}
+      </span>
+      <span class:list={['font-mono text-xs font-black', valueColor(stats[key])]}>
+        {stats[key]}
+      </span>
+    </div>
+  ))}
+</div>
