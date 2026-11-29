@@ -104,48 +104,75 @@ export const MatchEventView: React.FC<MatchEventViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Selector de Sección del Evento */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-2 rounded-2xl">
-        <div className="flex items-center gap-2">
+      {/* Selector de Sección del Evento: 3 pasos */}
+      <div className="mx-auto grid w-fit max-w-full grid-cols-3 gap-1 rounded-2xl border border-slate-800 bg-slate-900 p-1.5 sm:mx-0 sm:flex sm:w-fit sm:items-center sm:gap-2 sm:p-2">
+        <div className="contents sm:flex sm:items-center sm:gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('attendance')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            aria-current={activeTab === 'attendance' ? 'step' : undefined}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition cursor-pointer sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:py-2.5 ${
               activeTab === 'attendance'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-emerald-500 font-black text-slate-950 shadow-lg shadow-emerald-500/20'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
             }`}
           >
-            <span>📋</span> Convocatoria ({confirmedPlayers.length} Confirmados)
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-black ${activeTab === 'attendance' ? 'border-slate-950/20 bg-slate-950/15 text-slate-950' : 'border-slate-700 bg-slate-950 text-emerald-400'}`}>
+              1
+            </span>
+            <span className="flex min-w-0 flex-col items-center leading-tight sm:items-start">
+              <span className="w-full truncate text-[11px] font-bold sm:text-xs">Convocatoria</span>
+              <span className={`hidden text-[10px] sm:block ${activeTab === 'attendance' ? 'text-slate-900/70' : 'text-slate-500'}`}>
+                {confirmedPlayers.length} confirmados
+              </span>
+            </span>
           </button>
+
+          <span aria-hidden="true" className="hidden text-slate-600 sm:block">→</span>
 
           <button
             type="button"
             onClick={() => setActiveTab('simulator')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            aria-current={activeTab === 'simulator' ? 'step' : undefined}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition cursor-pointer sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:py-2.5 ${
               activeTab === 'simulator'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-emerald-500 font-black text-slate-950 shadow-lg shadow-emerald-500/20'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
             }`}
           >
-            <span>⚖️</span> Simulador Equipos (Plan A & B)
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-black ${activeTab === 'simulator' ? 'border-slate-950/20 bg-slate-950/15 text-slate-950' : 'border-slate-700 bg-slate-950 text-emerald-400'}`}>
+              2
+            </span>
+            <span className="flex min-w-0 flex-col items-center leading-tight sm:items-start">
+              <span className="w-full truncate text-[11px] font-bold sm:text-xs">Simulador</span>
+              <span className={`hidden text-[10px] sm:block ${activeTab === 'simulator' ? 'text-slate-900/70' : 'text-slate-500'}`}>
+                Equipos Plan A / B
+              </span>
+            </span>
           </button>
+
+          <span aria-hidden="true" className="hidden text-slate-600 sm:block">→</span>
 
           <button
             type="button"
             onClick={() => setActiveTab('acta')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            aria-current={activeTab === 'acta' ? 'step' : undefined}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition cursor-pointer sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:py-2.5 ${
               activeTab === 'acta'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-emerald-500 font-black text-slate-950 shadow-lg shadow-emerald-500/20'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
             }`}
           >
-            <span>⚽</span> Acta y Goles por Camiseta
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-black ${activeTab === 'acta' ? 'border-slate-950/20 bg-slate-950/15 text-slate-950' : 'border-slate-700 bg-slate-950 text-emerald-400'}`}>
+              3
+            </span>
+            <span className="flex min-w-0 flex-col items-center leading-tight sm:items-start">
+              <span className="w-full truncate text-[11px] font-bold sm:text-xs">Acta y Goles</span>
+              <span className={`hidden text-[10px] sm:block ${activeTab === 'acta' ? 'text-slate-900/70' : 'text-slate-500'}`}>
+                Resultado final
+              </span>
+            </span>
           </button>
-        </div>
-
-        <div className="px-3 text-xs text-slate-400 hidden sm:block">
-          Fútbol Sala 5 vs 5 (Viernes 20:30h - 21:30h)
         </div>
       </div>
 
@@ -154,8 +181,7 @@ export const MatchEventView: React.FC<MatchEventViewProps> = ({
         <div className="space-y-8">
           <AttendanceManager
             matchId={matchId}
-            matchTitle={matchTitle}
-            matchDate={matchDate}
+            matchTitle="Convocatoria"
             location={location}
             initialPlayers={players}
             onAttendanceChange={setPlayers}

@@ -25,9 +25,9 @@ export const PichichiTable: React.FC<PichichiTableProps> = ({
   const displayedScorers = maxItems ? scorers.slice(0, maxItems) : scorers;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col justify-between h-full">
+    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-xl flex flex-col justify-between h-full sm:p-6">
       <div>
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+        <div className="mb-4 flex flex-col items-start gap-2 border-b border-slate-800 pb-4 min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between">
           <div className="flex items-center gap-2">
             <span className="text-2xl">🏆</span>
             <div>
@@ -39,7 +39,7 @@ export const PichichiTable: React.FC<PichichiTableProps> = ({
               </span>
             </div>
           </div>
-          <span className="text-xs font-bold text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+          <span className="whitespace-nowrap text-xs font-bold text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
             {maxItems ? `Top ${maxItems}` : 'Temporada'}
           </span>
         </div>
@@ -84,20 +84,20 @@ export const PichichiTable: React.FC<PichichiTableProps> = ({
               return (
                 <div
                   key={scorer.playerId}
-                  className={`flex items-center justify-between p-3 rounded-2xl transition border ${
+                  className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 transition sm:gap-3 sm:p-3 ${
                     isFirst
                       ? 'bg-amber-500/10 border-amber-500/30'
                       : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                     {rankBadge}
                     <Avatar name={scorer.name} dorsal={scorer.dorsal} photoUrl={scorer.photoUrl} size="sm" />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-white">{scorer.name}</span>
+                    <div className="min-w-0">
+                      <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                        <span className="max-w-full truncate font-bold text-sm text-white">{scorer.name}</span>
                         {scorer.nickname && (
-                          <span className="text-xs text-emerald-400 italic">"{scorer.nickname}"</span>
+                          <span className="max-w-full truncate text-xs italic text-emerald-400">"{scorer.nickname}"</span>
                         )}
                       </div>
                       <span className="text-[10px] text-slate-400 uppercase font-medium">
@@ -106,7 +106,7 @@ export const PichichiTable: React.FC<PichichiTableProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
                     <span className="text-lg font-black text-emerald-400 font-mono">
                       {scorer.totalGoals}
                     </span>

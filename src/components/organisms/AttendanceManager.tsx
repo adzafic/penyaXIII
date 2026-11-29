@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { Avatar } from '../atoms/Avatar';
 
@@ -22,7 +21,6 @@ export interface PlayerAttendanceItem {
 export interface AttendanceManagerProps {
   matchId: number;
   matchTitle: string;
-  matchDate: string;
   location: string;
   initialPlayers: PlayerAttendanceItem[];
   onAttendanceChange?: (players: PlayerAttendanceItem[]) => void;
@@ -31,7 +29,6 @@ export interface AttendanceManagerProps {
 export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   matchId,
   matchTitle,
-  matchDate,
   location,
   initialPlayers,
   onAttendanceChange,
@@ -52,41 +49,35 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
+    <div className="rounded-3xl border border-slate-800 bg-slate-900 p-4 shadow-xl sm:p-6">
       {/* Header Convocatoria */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <Badge variant="emerald">Convocatoria Abierta</Badge>
-            <span className="text-xs text-slate-400 font-medium">Viernes 20:30h (1h)</span>
-          </div>
-          <h2 className="text-2xl font-black text-white">{matchTitle}</h2>
-          <p className="text-sm text-slate-400 mt-1 flex items-center gap-2">
-            <span>📅 {matchDate}</span>
-            <span>•</span>
-            <span>📍 {location}</span>
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-4 sm:flex-row sm:items-center sm:pb-6">
+        <div className="min-w-0">
+          <h2 className="text-xl font-black text-white sm:text-2xl">{matchTitle}</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            📍 {location}
           </p>
         </div>
 
         {/* Contadores */}
-        <div className="flex items-center gap-2 bg-slate-950/60 p-2 rounded-2xl border border-slate-800">
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-center min-w-[70px]">
-            <span className="block text-xl font-black text-emerald-400">{confirmed.length}</span>
-            <span className="text-[10px] font-bold text-emerald-300 uppercase">Voy</span>
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/60 p-1.5 sm:p-2">
+          <div className="min-w-[58px] rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-center sm:min-w-[70px] sm:px-3 sm:py-1.5">
+            <span className="block text-lg font-black text-emerald-400 sm:text-xl">{confirmed.length}</span>
+            <span className="text-[10px] font-bold uppercase text-emerald-300">Voy</span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-center min-w-[70px]">
-            <span className="block text-xl font-black text-amber-400">{doubtful.length}</span>
-            <span className="text-[10px] font-bold text-amber-300 uppercase">Duda</span>
+          <div className="min-w-[58px] rounded-xl border border-amber-500/30 bg-amber-500/15 px-2 py-1 text-center sm:min-w-[70px] sm:px-3 sm:py-1.5">
+            <span className="block text-lg font-black text-amber-400 sm:text-xl">{doubtful.length}</span>
+            <span className="text-[10px] font-bold uppercase text-amber-300">Duda</span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-center min-w-[70px]">
-            <span className="block text-xl font-black text-rose-400">{declined.length}</span>
-            <span className="text-[10px] font-bold text-rose-300 uppercase">Baja</span>
+          <div className="min-w-[58px] rounded-xl border border-rose-500/30 bg-rose-500/15 px-2 py-1 text-center sm:min-w-[70px] sm:px-3 sm:py-1.5">
+            <span className="block text-lg font-black text-rose-400 sm:text-xl">{declined.length}</span>
+            <span className="text-[10px] font-bold uppercase text-rose-300">Baja</span>
           </div>
         </div>
       </div>
 
       {/* Selector Rápido de Jugador para marcar asistencia */}
-      <div className="my-6 p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80">
+      <div className="my-4 rounded-2xl border border-slate-800/80 bg-slate-950/80 p-3 sm:my-6 sm:p-4">
         <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
           ¿Quién eres? Selecciona tu jugador y confirma tu asistencia:
         </label>
@@ -138,7 +129,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
       {/* Listas por estado */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Confirmados */}
-        <div className="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4">
+        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4">
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
@@ -148,7 +139,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
               {confirmed.length}
             </span>
           </div>
-          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
             {confirmed.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-2 text-center">Nadie ha confirmado aún</p>
             ) : (
@@ -178,7 +169,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
         </div>
 
         {/* Dudas */}
-        <div className="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4">
+        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4">
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
@@ -188,7 +179,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
               {doubtful.length}
             </span>
           </div>
-          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
             {doubtful.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-2 text-center">No hay dudas</p>
             ) : (
@@ -218,7 +209,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
         </div>
 
         {/* Bajas */}
-        <div className="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4">
+        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4">
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
@@ -228,7 +219,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
               {declined.length}
             </span>
           </div>
-          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
             {declined.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-2 text-center">Sin bajas registradas</p>
             ) : (

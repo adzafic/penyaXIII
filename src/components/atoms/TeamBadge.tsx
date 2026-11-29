@@ -4,12 +4,14 @@ export interface TeamBadgeProps {
   team: 'yellow' | 'blue';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  shortLabelOnMobile?: boolean;
 }
 
 export const TeamBadge: React.FC<TeamBadgeProps> = ({
   team,
   size = 'md',
   className = '',
+  shortLabelOnMobile = false,
 }) => {
   const isYellow = team === 'yellow';
 
@@ -27,8 +29,15 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
           : 'bg-blue-500/15 text-blue-300 border-blue-500/40 shadow-blue-500/10'
       } ${sizeClasses[size]} ${className}`}
     >
-      <span className={`w-2 h-2 rounded-full ${isYellow ? 'bg-amber-400 animate-pulse' : 'bg-blue-400 animate-pulse'}`} />
-      {isYellow ? 'Equipo Amarillo' : 'Equipo Azul'}
+      <span className={`h-2 w-2 shrink-0 rounded-full ${isYellow ? 'animate-pulse bg-amber-400' : 'animate-pulse bg-blue-400'}`} />
+      {shortLabelOnMobile ? (
+        <>
+          <span className="sm:hidden">{isYellow ? 'Amarillo' : 'Azul'}</span>
+          <span className="hidden sm:inline">{isYellow ? 'Equipo Amarillo' : 'Equipo Azul'}</span>
+        </>
+      ) : (
+        isYellow ? 'Equipo Amarillo' : 'Equipo Azul'
+      )}
     </span>
   );
 };

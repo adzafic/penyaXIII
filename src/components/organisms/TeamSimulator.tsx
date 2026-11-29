@@ -122,14 +122,14 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-2xl sm:p-6">
       {/* Cabecera y Selector de Plan */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-4 sm:flex-row sm:items-center sm:pb-6">
+        <div className="min-w-0">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="text-xl">⚖️</span>
-            <h3 className="text-2xl font-black text-white">Simulación Fútbol Sala</h3>
-            <span className="text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+            <h3 className="text-xl font-black text-white sm:text-2xl">Simulador</h3>
+            <span className="whitespace-nowrap rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-400">
               4 + Portero (5 vs 5)
             </span>
           </div>
@@ -139,28 +139,32 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
         </div>
 
         {/* Pestañas Plan A / Plan B */}
-        <div className="flex items-center bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+        <div className="flex items-center rounded-2xl border border-slate-800 bg-slate-950 p-1.5">
           <button
             type="button"
             onClick={() => setActivePlan('A')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[11px] font-bold transition cursor-pointer sm:px-4 sm:text-xs ${
               activePlan === 'A'
                 ? 'bg-emerald-500 text-slate-950 shadow-md font-black'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <span>⭐</span> Plan A (Principal)
+            <span>⭐</span>
+            <span className="sm:hidden">Plan A</span>
+            <span className="hidden sm:inline">Plan A (Principal)</span>
           </button>
           <button
             type="button"
             onClick={() => setActivePlan('B')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[11px] font-bold transition cursor-pointer sm:px-4 sm:text-xs ${
               activePlan === 'B'
                 ? 'bg-emerald-500 text-slate-950 shadow-md font-black'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <span>🔄</span> Plan B (Alternativo)
+            <span>🔄</span>
+            <span className="sm:hidden">Plan B</span>
+            <span className="hidden sm:inline">Plan B (Alternativo)</span>
           </button>
         </div>
       </div>
@@ -193,7 +197,7 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
       {/* Cuadrícula de Equipos: Amarillo vs Azul */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
         {/* EQUIPO AMARILLO */}
-        <div className="bg-amber-500/5 border-2 border-amber-500/30 rounded-3xl p-5 relative overflow-hidden">
+        <div className="bg-amber-500/5 border-2 border-amber-500/30 rounded-3xl p-3 relative overflow-hidden sm:p-5">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-amber-500/20">
             <div className="flex items-center gap-2">
               <TeamBadge team="yellow" size="md" />
@@ -211,15 +215,15 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
             {currentTeams.yellow.map((player) => (
               <div
                 key={player.id}
-                className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/20 hover:border-amber-400/50 transition text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-slate-900/90 p-2.5 text-xs transition hover:border-amber-400/50 sm:gap-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                   <Avatar name={player.name} dorsal={player.dorsal} photoUrl={player.photoUrl} team="yellow" size="sm" />
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-white text-sm">{player.name}</span>
+                  <div className="min-w-0">
+                    <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5">
+                      <span className="max-w-full truncate font-bold text-white text-sm">{player.name}</span>
                       {player.nickname && (
-                        <span className="text-[10px] text-amber-400/80 italic font-medium">
+                        <span className="max-w-full truncate text-[10px] font-medium italic text-amber-400/80">
                           "{player.nickname}"
                         </span>
                       )}
@@ -229,11 +233,11 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-slate-500 font-mono">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="hidden text-[10px] font-mono text-slate-500 sm:inline">
                     CH:{player.shooting} PS:{player.passing}
                   </span>
-                  <span className="font-black text-xs text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-lg border border-amber-400/30">
+                  <span className="rounded-lg border border-amber-400/30 bg-amber-500/20 px-1.5 py-0.5 text-xs font-black text-amber-300 sm:px-2">
                     {player.overall}
                   </span>
                 </div>
@@ -243,7 +247,7 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
         </div>
 
         {/* EQUIPO AZUL */}
-        <div className="bg-blue-500/5 border-2 border-blue-500/30 rounded-3xl p-5 relative overflow-hidden">
+        <div className="bg-blue-500/5 border-2 border-blue-500/30 rounded-3xl p-3 relative overflow-hidden sm:p-5">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-blue-500/20">
             <div className="flex items-center gap-2">
               <TeamBadge team="blue" size="md" />
@@ -261,15 +265,15 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
             {currentTeams.blue.map((player) => (
               <div
                 key={player.id}
-                className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-blue-500/20 hover:border-blue-400/50 transition text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-blue-500/20 bg-slate-900/90 p-2.5 text-xs transition hover:border-blue-400/50 sm:gap-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                   <Avatar name={player.name} dorsal={player.dorsal} photoUrl={player.photoUrl} team="blue" size="sm" />
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-white text-sm">{player.name}</span>
+                  <div className="min-w-0">
+                    <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5">
+                      <span className="max-w-full truncate font-bold text-white text-sm">{player.name}</span>
                       {player.nickname && (
-                        <span className="text-[10px] text-blue-400/80 italic font-medium">
+                        <span className="max-w-full truncate text-[10px] font-medium italic text-blue-400/80">
                           "{player.nickname}"
                         </span>
                       )}
@@ -279,11 +283,11 @@ export const TeamSimulator: React.FC<TeamSimulatorProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-slate-500 font-mono">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="hidden text-[10px] font-mono text-slate-500 sm:inline">
                     CH:{player.shooting} PS:{player.passing}
                   </span>
-                  <span className="font-black text-xs text-blue-300 bg-blue-500/20 px-2 py-0.5 rounded-lg border border-blue-400/30">
+                  <span className="rounded-lg border border-blue-400/30 bg-blue-500/20 px-1.5 py-0.5 text-xs font-black text-blue-300 sm:px-2">
                     {player.overall}
                   </span>
                 </div>
