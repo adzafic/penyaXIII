@@ -1,6 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
 import { Button } from '../atoms/Button';
 import { Avatar } from '../atoms/Avatar';
+
+type AttendanceStatus = 'confirmed' | 'doubtful' | 'declined';
 
 export interface PlayerAttendanceItem {
   id: number;
@@ -9,7 +24,7 @@ export interface PlayerAttendanceItem {
   dorsal: number;
   position: string;
   photoUrl?: string | null;
-  status: 'confirmed' | 'doubtful' | 'declined';
+  status: AttendanceStatus;
   shooting: number;
   passing: number;
   stamina: number;
@@ -35,17 +50,67 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
 }) => {
   const [playersList, setPlayersList] = useState<PlayerAttendanceItem[]>(initialPlayers);
   const [selectedPlayerId, setSelectedPlayerId] = useState<number>(initialPlayers[0]?.id || 1);
+  const [draggingId, setDraggingId] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const confirmed = playersList.filter((p) => p.status === 'confirmed');
   const doubtful = playersList.filter((p) => p.status === 'doubtful');
   const declined = playersList.filter((p) => p.status === 'declined');
+  const draggingPlayer = playersList.find((p) => p.id === draggingId) ?? null;
 
-  const updateStatus = (playerId: number, newStatus: 'confirmed' | 'doubtful' | 'declined') => {
-    const updated = playersList.map((p) => (p.id === playerId ? { ...p, status: newStatus } : p));
-    setPlayersList(updated);
-    if (onAttendanceChange) {
-      onAttendanceChange(updated);
+  // Ratón: arrastra al mover 5px (los botones siguen funcionando con clic).
+  // Táctil: mantener pulsado 200ms para no bloquear el scroll de las listas.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+    useSensor(KeyboardSensor),
+  );
+
+  const applyStatus = (playerId: number, status: AttendanceStatus) => {
+    setPlayersList((prev) => prev.map((p) => (p.id === playerId ? { ...p, status } : p)));
+  };
+
+  // Mantener sincronizado al padre (simulador y acta usan los confirmados)
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
     }
+    onAttendanceChange?.(playersList);
+  }, [playersList]);
+
+  const updateStatus = async (playerId: number, newStatus: AttendanceStatus) => {
+    const previousStatus = playersList.find((p) => p.id === playerId)?.status;
+    if (!previousStatus || previousStatus === newStatus) return;
+
+    setSaveError(null);
+    applyStatus(playerId, newStatus);
+
+    try {
+      const res = await fetch(`/api/matches/${matchId}/attendance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId, status: newStatus }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(payload?.error || 'No se pudo guardar la asistencia');
+      }
+    } catch (err) {
+      applyStatus(playerId, previousStatus);
+      setSaveError(err instanceof Error ? err.message : 'Error guardando la asistencia');
+    }
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setDraggingId(Number(event.active.id));
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setDraggingId(null);
+    if (!event.over) return;
+    updateStatus(Number(event.active.id), event.over.id as AttendanceStatus);
   };
 
   return (
@@ -126,125 +191,181 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
         </div>
       </div>
 
-      {/* Listas por estado */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Confirmados */}
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-              <h3 className="text-sm font-bold text-white">Confirmados</h3>
-            </div>
-            <span className="text-xs font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-              {confirmed.length}
-            </span>
-          </div>
-          <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
-            {confirmed.length === 0 ? (
-              <p className="text-xs text-slate-500 italic py-2 text-center">Nadie ha confirmado aún</p>
-            ) : (
-              confirmed.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/30 transition text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <Avatar name={p.name} dorsal={p.dorsal} photoUrl={p.photoUrl} size="sm" />
-                    <div>
-                      <span className="font-bold text-white block">{p.name}</span>
-                      <span className="text-[10px] text-slate-400">{p.position}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => updateStatus(p.id, 'declined')}
-                    title="Cambiar a baja"
-                    className="text-slate-500 hover:text-rose-400 p-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
+      {saveError && (
+        <div className="mb-4 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+          {saveError}
+        </div>
+      )}
+
+      {/* Listas por estado (se puede arrastrar entre cajas) */}
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingId(null)}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {COLUMNS.map((column) => {
+            const columnPlayers = playersList.filter((p) => p.status === column.status);
+            return (
+              <DroppableColumn key={column.status} column={column} count={columnPlayers.length}>
+                {columnPlayers.map((p) => (
+                  <DraggablePlayer key={p.id} player={p} column={column} onAction={updateStatus} />
+                ))}
+              </DroppableColumn>
+            );
+          })}
         </div>
 
-        {/* Dudas */}
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-              <h3 className="text-sm font-bold text-white">Dudas</h3>
-            </div>
-            <span className="text-xs font-black text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">
-              {doubtful.length}
-            </span>
-          </div>
-          <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
-            {doubtful.length === 0 ? (
-              <p className="text-xs text-slate-500 italic py-2 text-center">No hay dudas</p>
-            ) : (
-              doubtful.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <Avatar name={p.name} dorsal={p.dorsal} photoUrl={p.photoUrl} size="sm" />
-                    <div>
-                      <span className="font-bold text-white block">{p.name}</span>
-                      <span className="text-[10px] text-amber-400/80">Por confirmar</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => updateStatus(p.id, 'confirmed')}
-                    title="Pasar a confirmado"
-                    className="text-emerald-400 hover:text-emerald-300 font-bold px-1.5 py-0.5 bg-emerald-500/10 rounded"
-                  >
-                    ✓ Voy
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <DragOverlay>
+          {draggingPlayer ? (
+            <PlayerCard player={draggingPlayer} column={COLUMNS.find((c) => c.status === draggingPlayer.status)!} isOverlay />
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+    </div>
+  );
+};
 
-        {/* Bajas */}
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-3 sm:p-4">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-              <h3 className="text-sm font-bold text-white">Bajas</h3>
-            </div>
-            <span className="text-xs font-black text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full">
-              {declined.length}
-            </span>
-          </div>
-          <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
-            {declined.length === 0 ? (
-              <p className="text-xs text-slate-500 italic py-2 text-center">Sin bajas registradas</p>
-            ) : (
-              declined.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between p-2 rounded-xl bg-slate-900/60 border border-slate-800 text-xs opacity-75"
-                >
-                  <div className="flex items-center gap-2">
-                    <Avatar name={p.name} dorsal={p.dorsal} photoUrl={p.photoUrl} size="sm" />
-                    <span className="text-slate-300">{p.name}</span>
-                  </div>
-                  <button
-                    onClick={() => updateStatus(p.id, 'confirmed')}
-                    title="Pasar a confirmado"
-                    className="text-emerald-400 hover:text-emerald-300 text-[10px] font-bold"
-                  >
-                    + Sumar
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
+interface ColumnConfig {
+  status: AttendanceStatus;
+  title: string;
+  emptyText: string;
+  dotClass: string;
+  badgeClass: string;
+  overClass: string;
+}
+
+const COLUMNS: ColumnConfig[] = [
+  {
+    status: 'confirmed',
+    title: 'Confirmados',
+    emptyText: 'Nadie ha confirmado aún',
+    dotClass: 'bg-emerald-400',
+    badgeClass: 'text-emerald-400 bg-emerald-500/10',
+    overClass: 'border-emerald-500/60 bg-emerald-500/5',
+  },
+  {
+    status: 'doubtful',
+    title: 'Dudas',
+    emptyText: 'No hay dudas',
+    dotClass: 'bg-amber-400',
+    badgeClass: 'text-amber-400 bg-amber-500/10',
+    overClass: 'border-amber-500/60 bg-amber-500/5',
+  },
+  {
+    status: 'declined',
+    title: 'Bajas',
+    emptyText: 'Sin bajas registradas',
+    dotClass: 'bg-rose-400',
+    badgeClass: 'text-rose-400 bg-rose-500/10',
+    overClass: 'border-rose-500/60 bg-rose-500/5',
+  },
+];
+
+const DroppableColumn: React.FC<{ column: ColumnConfig; count: number; children: React.ReactNode }> = ({
+  column,
+  count,
+  children,
+}) => {
+  const { setNodeRef, isOver } = useDroppable({ id: column.status });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`rounded-2xl border p-3 transition sm:p-4 ${isOver ? column.overClass : 'border-slate-800/80 bg-slate-950/40'}`}
+    >
+      <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+        <div className="flex items-center gap-2">
+          <span className={`w-2.5 h-2.5 rounded-full ${column.dotClass}`} />
+          <h3 className="text-sm font-bold text-white">{column.title}</h3>
         </div>
+        <span className={`text-xs font-black px-2 py-0.5 rounded-full ${column.badgeClass}`}>{count}</span>
       </div>
+      <div className="max-h-[240px] min-h-[48px] space-y-2 overflow-y-auto pr-1 sm:max-h-72">
+        {count === 0 ? <p className="text-xs text-slate-500 italic py-2 text-center">{column.emptyText}</p> : children}
+      </div>
+    </div>
+  );
+};
+
+const DraggablePlayer: React.FC<{
+  player: PlayerAttendanceItem;
+  column: ColumnConfig;
+  onAction: (playerId: number, status: AttendanceStatus) => void;
+}> = ({ player, column, onAction }) => {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: player.id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className={`touch-manipulation cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-30' : ''}`}
+    >
+      <PlayerCard player={player} column={column} onAction={onAction} />
+    </div>
+  );
+};
+
+const PlayerCard: React.FC<{
+  player: PlayerAttendanceItem;
+  column: ColumnConfig;
+  onAction?: (playerId: number, status: AttendanceStatus) => void;
+  isOverlay?: boolean;
+}> = ({ player: p, column, onAction, isOverlay = false }) => {
+  const overlayClass = isOverlay ? 'shadow-2xl ring-2 ring-emerald-500/40 cursor-grabbing' : '';
+
+  if (column.status === 'confirmed') {
+    return (
+      <div className={`flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/30 transition text-xs ${overlayClass}`}>
+        <div className="flex items-center gap-2">
+          <Avatar name={p.name} dorsal={p.dorsal} photoUrl={p.photoUrl} size="sm" />
+          <div>
+            <span className="font-bold text-white block">{p.name}</span>
+            <span className="text-[10px] text-slate-400">{p.position}</span>
+          </div>
+        </div>
+        <button
+          onClick={() => onAction?.(p.id, 'declined')}
+          title="Cambiar a baja"
+          className="text-slate-500 hover:text-rose-400 p-1"
+        >
+          ✕
+        </button>
+      </div>
+    );
+  }
+
+  if (column.status === 'doubtful') {
+    return (
+      <div className={`flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800 text-xs ${overlayClass}`}>
+        <div className="flex items-center gap-2">
+          <Avatar name={p.name} dorsal={p.dorsal} photoUrl={p.photoUrl} size="sm" />
+          <div>
+            <span className="font-bold text-white block">{p.name}</span>
+            <span className="text-[10px] text-amber-400/80">Por confirmar</span>
+          </div>
+        </div>
+        <button
+          onClick={() => onAction?.(p.id, 'confirmed')}
+          title="Pasar a confirmado"
+          className="text-emerald-400 hover:text-emerald-300 font-bold px-1.5 py-0.5 bg-emerald-500/10 rounded"
+        >
+          ✓ Voy
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`flex items-center justify-between p-2 rounded-xl bg-slate-900/60 border border-slate-800 text-xs ${isOverlay ? overlayClass : 'opacity-75'}`}>
+      <div className="flex items-center gap-2">
+        <Avatar name={p.name} dorsal={p.dorsal} photoUrl={p.photoUrl} size="sm" />
+        <span className="text-slate-300">{p.name}</span>
+      </div>
+      <button
+        onClick={() => onAction?.(p.id, 'confirmed')}
+        title="Pasar a confirmado"
+        className="text-emerald-400 hover:text-emerald-300 text-[10px] font-bold"
+      >
+        + Sumar
+      </button>
     </div>
   );
 };
