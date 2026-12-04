@@ -5,7 +5,7 @@ App web para gestionar la Penya XIII (fútbol sala 5 vs 5 de los viernes): convo
 Lee también `AGENTS.md` (servidor en segundo plano, Atomic Design y enlaces a la documentación de Astro).
 
 ## Stack
-- **Astro 7** con `output: 'server'` y adaptador `@astrojs/node` (standalone)
+- **Astro 7** con `output: 'server'` y adaptador `@astrojs/vercel` (despliegue en Vercel; el build genera `.vercel/output/`)
 - **React 19** para los componentes interactivos (islas, `client:load`)
 - **Tailwind CSS 4** vía `@tailwindcss/vite` (estilos en `src/styles/global.css`)
 - **Drizzle ORM** + driver `postgres` sobre **Neon** (PostgreSQL)
@@ -15,7 +15,7 @@ Lee también `AGENTS.md` (servidor en segundo plano, Atomic Design y enlaces a l
 
 ## Comandos
 - `pnpm run dev`: servidor local en http://localhost:4321. Añade `--host` para abrirlo desde el móvil en la misma wifi. Para dejarlo en segundo plano, `pnpm exec astro dev --background`; se gestiona con `astro dev stop|status|logs`.
-- `pnpm run build` / `pnpm run preview`
+- `pnpm run build` (el adaptador de Vercel no soporta `astro preview`; en local usa `pnpm run dev`)
 - `pnpm run db:push`: sincroniza `src/db/schema.ts` con la BD.
 - `pnpm run db:generate`: genera migraciones SQL en `drizzle/`.
 - `pnpm run db:studio`: explorador visual de las tablas.
